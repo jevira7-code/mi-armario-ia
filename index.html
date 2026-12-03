@@ -145,7 +145,7 @@ button{cursor:pointer}
 
       <p id="authStatus" class="sub" aria-live="polite">Puedes utilizar la aplicación sin iniciar sesión.</p>
       <button id="signOutButton" class="btn secondary small hidden" type="button" onclick="signOutGoogle()">Cerrar sesión</button>
-      <a id="downloadApkButton" class="btn gold" href="https://github.com/jevira7-code/mi-armario-ia/releases/download/v1.0/mi_armario_ia.apk" download="mi_armario_ia.apk" onclick="handleApkDownload(event)">📲 Descargar APK</a>
+      <a id="downloadApkButton" class="btn gold" href="https://github.com/jevira7-code/mi-armario-ia/releases/download/v1.0/mi_armario_ia.apk" onclick="handleApkDownload(event)">📲 Descargar APK</a>
       <p id="downloadApkNote" class="sub">Versión Android lista para instalar en tu móvil.</p>
     </div>
     <button id="cancelSwitch" class="btn secondary chooser-back hidden" onclick="cancelGenderSwitch()">Volver al armario</button>
@@ -449,7 +449,7 @@ function handleApkDownload(event){
     toast('Configura primero el enlace directo de tu APK en APK_DOWNLOAD_URL.');
     return;
   }
-  toast('Iniciando descarga de la APK...');
+  toast('Abriendo descarga de la APK...');
 }
 
 function detectSchemaColumns(row){
