@@ -357,11 +357,26 @@ let detectedGenderCol=null;
 
 const $=id=>document.getElementById(id);
 
-const isInsideAndroidApp=/MiArmarioAndroidApp|Android.*wv/i.test(navigator.userAgent);
-if(isInsideAndroidApp){
-  if($('downloadApkButton'))$('downloadApkButton').classList.add('hidden');
-  if($('downloadApkNote'))$('downloadApkNote').classList.add('hidden');
+function checkIsInsideAndroidApp(){
+  if(/MiArmarioAndroidApp|Android.*wv/i.test(navigator.userAgent))return true;
+  try{
+    if(window.AndroidBridge&&typeof window.AndroidBridge.isAndroid==='function'){
+      return Boolean(window.AndroidBridge.isAndroid());
+    }
+  }catch(_e){}
+  return false;
 }
+
+const isInsideAndroidApp=checkIsInsideAndroidApp();
+
+function applyAndroidAppVisibility(){
+  if(isInsideAndroidApp){
+    if($('downloadApkButton'))$('downloadApkButton').classList.add('hidden');
+    if($('downloadApkNote'))$('downloadApkNote').classList.add('hidden');
+  }
+}
+
+applyAndroidAppVisibility();
 
 function toast(s){
   $('toast').textContent=s;
@@ -506,6 +521,7 @@ function updateGoogleAuthUI(){
     status.textContent='Puedes utilizar la aplicación sin iniciar sesión.';
     signOut.classList.add('hidden');
   }
+  applyAndroidAppVisibility();
 }
 
 window.handleGoogleAuth=async function(){
@@ -774,6 +790,7 @@ function showGenderChooser(){
   $('cancelSwitch').classList.remove('hidden');
   $('mainApp').classList.add('hidden');
   $('genderChooser').classList.remove('hidden');
+  applyAndroidAppVisibility();
 }
 
 $('switchGender').onclick=showGenderChooser;
@@ -1359,6 +1376,7 @@ if(rememberedGender==='hombre'||rememberedGender==='mujer'){
   $('mainApp').classList.add('hidden');
   $('chooserText').textContent='¿Qué armario quieres utilizar?';
   $('cancelSwitch').classList.add('hidden');
+  applyAndroidAppVisibility();
 }
 </script>
 </body>
