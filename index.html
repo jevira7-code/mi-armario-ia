@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17251f">
+<title>Mi Armario IA</title>
+<style>
+:root{--ink:#17251f;--muted:#6b756f;--cream:#f6f4ef;--paper:#fff;--line:#e4e4dc;--accent:#c4a878;--green:#254a3b;--danger:#a43d36}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:980px;margin:auto;min-height:100vh;padding-bottom:92px}
+.top{background:var(--ink);color:white;padding:25px 20px 20px;border-radius:0 0 25px 25px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:#d5c39f;font-weight:700}
+.top h1{font:500 32px/1.1 Georgia,serif;margin:8px 0}
+.top p{color:#d1d8d2;margin:8px 0 0;max-width:520px}
+.stats{display:flex;gap:10px;margin-top:20px}
+.stat{background:#ffffff12;border:1px solid #ffffff20;border-radius:13px;padding:10px 14px;min-width:95px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:11px;color:#d1d8d2}
+.content{padding:18px}
+.nav{display:flex;gap:8px;overflow:auto;padding:14px 18px 0;position:sticky;top:0;background:var(--cream);z-index:3}
+.tab{border:1px solid var(--line);background:white;color:var(--muted);border-radius:99px;padding:10px 15px;white-space:nowrap}
+.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{display:none}
+.panel.active{display:block}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:7px 0 15px}
+.sectionhead h2{font:500 25px Georgia,serif;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.btn{border:0;border-radius:12px;background:var(--green);color:white;padding:11px 15px;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.secondary{background:white;color:var(--ink);border:1px solid var(--line)}
+.btn.gold{background:var(--accent);color:#20231d}
+.btn.small{padding:8px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.garment-photo{height:150px;background:#eceae3;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#8b9087}
+.garment-photo img{width:100%;height:100%;object-fit:cover}
+.placeholder{font-size:38px}
+.cardbody{padding:12px}
+.cardbody h3{font-size:15px;margin:0 0 5px}
+.meta{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:11px;padding:4px 8px;border-radius:99px;background:#f0eee7;color:#555e55}
+.cardactions{display:flex;gap:6px;margin-top:10px}
+.cardactions button{flex:1}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#48534b}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #dcded5;border-radius:11px;background:white;color:var(--ink)}
+.field textarea{min-height:76px;resize:vertical}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.upload{border:1.5px dashed #b8bdb2;background:#f9f8f4;border-radius:14px;padding:15px;text-align:center}
+.upload input{max-width:100%}
+.formbox{background:white;border:1px solid var(--line);padding:16px;border-radius:18px;margin-bottom:16px}
+.formbox h3{margin:0 0 14px;font:500 21px Georgia,serif}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters select{padding:9px;border-radius:10px;border:1px solid var(--line);background:white;max-width:48%}
+.empty{text-align:center;padding:35px 18px;border:1px dashed #d3d5ca;border-radius:16px;color:var(--muted);background:#ffffff70}
+.empty .emoji{font-size:34px}
+.looksform{background:#fff;border:1px solid var(--line);padding:16px;border-radius:17px;margin-bottom:16px}
+.lookcard{background:white;border:1px solid var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden}
+.lookhead{padding:15px 16px;background:#f0eee7;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.lookhead h3{margin:0;font:500 20px Georgia,serif}
+.lookitems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+.lookitem{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lookitem .garment-photo{height:105px}
+.lookitem .cardbody{padding:8px}
+.lookitem h4{margin:0;font-size:12px}
+.lookitem .meta{font-size:11px}
+.looknote{padding:0 15px 15px;color:var(--muted);font-size:13px}
+.bottomnote{color:var(--muted);font-size:12px;text-align:center;margin:20px 0}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17251f;color:white;padding:11px 16px;border-radius:12px;z-index:20;box-shadow:0 8px 25px #0002;max-width:90%;text-align:center}
+.danger{color:var(--danger)}
+.season-options{display:flex;gap:8px;flex-wrap:wrap}
+.season-option{display:flex;align-items:center;gap:6px;background:#f6f4ef;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px}
+.season-option input{width:auto;margin:0;accent-color:var(--green)}
+.switch-btn{background:#ffffff18;color:white;border:1px solid #ffffff55;border-radius:99px;padding:8px 12px;font-size:12px;white-space:nowrap}
+.chooser{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px}
+.chooser-inner{width:100%;max-width:650px;text-align:center}
+.chooser-inner h1{font:500 34px Georgia,serif;margin:10px 0}
+.chooser-inner>p{color:var(--muted);margin:0 0 25px}
+.chooser-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chooser-card{border:1px solid var(--line);border-radius:20px;background:white;padding:25px 12px;color:var(--ink);font-weight:700;font-size:18px;box-shadow:0 5px 20px #00000008}
+.chooser-card span{display:block;font-size:45px;margin-bottom:10px}
+.chooser-card small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:5px}
+.chooser-back{margin-top:20px}
+.chooser-auth{margin:22px auto 0;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.chooser-auth .btn{width:100%}
+.chooser-auth .sub{margin:0;min-height:18px}
+@media(min-width:650px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .garment-photo{height:190px}
+ .lookitems{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .lookitem .garment-photo{height:140px}
+ .content{padding:22px}
+ .top{padding:30px 28px}
+ .nav{padding-left:28px}
+ .formgrid.three{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:380px){
+ .formgrid{grid-template-columns:1fr}
+ .garment-photo{height:130px}
+ .lookitems{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .topline{align-items:flex-start}
+ .switch-btn{font-size:11px;padding:7px 9px}
+}
+</style>
+</head>
+<body>
+
+<div id="genderChooser" class="chooser">
+  <div class="chooser-inner">
+    <div class="eyebrow">Tu estilista personal</div>
+    <h1>Mi Armario IA</h1>
+    <p id="chooserText">¿Qué armario quieres utilizar?</p>
+    <div class="chooser-cards">
+      <button class="chooser-card" onclick="chooseGender('hombre')">
+        <span>👔</span>HOMBRE
+        <small>Armario masculino</small>
+      </button>
+      <button class="chooser-card" onclick="chooseGender('mujer')">
+        <span>👗</span>MUJER
+        <small>Armario femenino</small>
+      </button>
+    </div>
+    <div class="chooser-auth">
+      <button id="googleAuthButton" class="btn" type="button" onclick="handleGoogleAuth()">Iniciar sesión / Registrarse con Google</button>
+      <p id="authStatus" class="sub" aria-live="polite">Puedes utilizar la aplicación sin iniciar sesión.</p>
+      <button id="signOutButton" class="btn secondary small hidden" type="button" onclick="signOutGoogle()">Cerrar sesión</button>
+      <a id="downloadApkButton" class="btn gold" href="TU_URL_AQUI/mi-armario-ia.apk" download="mi-armario-ia.apk" onclick="handleApkDownload(event)">📲 Descargar APK</a>
+      <p class="sub">Versión Android lista para instalar en tu móvil.</p>
+    </div>
+    <button id="cancelSwitch" class="btn secondary chooser-back hidden" onclick="cancelGenderSwitch()">Volver al armario</button>
+  </div>
+</div>
+
+<div class="app hidden" id="mainApp">
+<header class="top">
+  <div class="topline">
+    <div class="eyebrow">Tu estilista personal</div>
+    <button class="switch-btn" id="switchGender">⇄ Cambiar armario</button>
+  </div>
+  <h1>Mi Armario IA</h1>
+  <p id="welcomeText">Guarda tus prendas y crea combinaciones para cada ocasión.</p>
+  <div class="stats">
+    <div class="stat"><b id="totalCount">0</b><span>prendas</span></div>
+    <div class="stat"><b id="lookCount">0</b><span>looks creados</span></div>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="tab active" data-tab="looks">✨ Crear looks</button>
+  <button class="tab" data-tab="wardrobe">👕 Mi armario</button>
+  <button class="tab" data-tab="add">＋ Añadir prenda</button>
+</nav>
+
+<main class="content">
+<section class="panel active" id="panel-looks">
+  <div class="sectionhead">
+    <div>
+      <h2>¿Qué te apetece vestir?</h2>
+      <p class="sub">Elige estilo, temporada y ocasión. Puedes partir de una prenda concreta.</p>
+    </div>
+  </div>
+
+  <div class="looksform">
+    <div class="formgrid">
+      <div class="field">
+        <label for="style">Estilo</label>
+        <select id="style">
+          <option>Elegante</option>
+          <option>Casual</option>
+          <option>Sport</option>
+          <option>Smart casual</option>
+          <option>Formal</option>
+          <option>Urbano</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="occasion">Ocasión</label>
+        <select id="occasion">
+          <option>Diario</option><option>Trabajo</option><option>Cena o cita</option>
+          <option>Evento</option><option>Viaje</option><option>Paseo</option>
+          <option>Semana Santa / noche</option><option>Deporte</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Temporada del look (elige una o dos)</label>
+      <div class="season-options">
+        <label class="season-option"><input type="checkbox" name="lookSeason" value="Primavera"> Primavera</label>
+        <label class="season-option"><input type="checkbox" name="lookSeason" value="Verano"> Verano</label>
+        <label class="season-option"><input type="checkbox" name="lookSeason" value="Otoño"> Otoño</label>
+        <label class="season-option"><input type="checkbox" name="lookSeason" value="Invierno"> Invierno</label>
+      </div>
+      <p class="sub">Puedes elegir una temporada o combinar dos. Las prendas de «Todo el año» también estarán disponibles.</p>
+    </div>
+
+    <div class="field">
+      <label for="anchor">Prenda protagonista (opcional)</label>
+      <select id="anchor"><option value="">Sorpréndeme: cualquier prenda</option></select>
+    </div>
+
+    <div class="field">
+      <label for="numLooks">Número de propuestas</label>
+      <select id="numLooks">
+        <option value="1">1 look</option><option value="3" selected>3 looks</option><option value="5">5 looks</option>
+      </select>
+    </div>
+    <button class="btn" style="width:100%" id="generate">Crear mis looks</button>
+    <p class="sub" style="margin-top:10px">Los looks se montan exclusivamente con las prendas guardadas en este armario y compatibles con las temporadas elegidas.</p>
+  </div>
+  <div id="looksResults"></div>
+</section>
+
+<section class="panel" id="panel-wardrobe">
+  <div class="sectionhead">
+    <div><h2>Todo tu armario</h2><p class="sub">Busca, filtra y edita tus prendas.</p></div>
+    <button class="btn small" id="goAdd">＋ Añadir</button>
+  </div>
+  <div class="filters">
+    <select id="filterCat"><option value="">Todas las categorías</option></select>
+    <select id="filterStyle">
+      <option value="">Todos los estilos</option><option>Elegante</option><option>Casual</option>
+      <option>Sport</option><option>Formal</option><option>Urbano</option><option>Smart casual</option>
+    </select>
+    <input id="search" placeholder="Buscar prenda..." style="flex:1;min-width:130px;padding:9px;border-radius:10px;border:1px solid var(--line)">
+  </div>
+  <div class="grid" id="wardrobeGrid"></div>
+</section>
+
+<section class="panel" id="panel-add">
+  <div class="sectionhead">
+    <div><h2 id="formTitle">Añadir una prenda</h2><p class="sub">Sube una foto o descríbela con tus palabras.</p></div>
+  </div>
+  <form class="formbox" id="garmentForm">
+    <input type="hidden" id="editId">
+    <div class="field">
+      <label for="gName">Nombre de la prenda *</label>
+      <input id="gName" required placeholder="Ej. camisa blanca, vestido negro">
+    </div>
+    <div class="formgrid">
+      <div class="field">
+        <label for="gCat">Categoría *</label>
+        <select id="gCat" required><option value="">Seleccionar…</option></select>
+      </div>
+      <div class="field">
+        <label for="gColor">Color principal</label>
+        <input id="gColor" placeholder="Ej. gris, beige, azul marino">
+      </div>
+    </div>
+    <div class="formgrid">
+      <div class="field">
+        <label for="gStyle">Estilo habitual</label>
+        <select id="gStyle">
+          <option>Versátil</option><option>Elegante</option><option>Casual</option>
+          <option>Sport</option><option>Formal</option><option>Urbano</option><option>Smart casual</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Temporada</label>
+        <div class="season-options">
+          <label class="season-option"><input type="checkbox" name="gSeason" value="Primavera"> Primavera</label>
+          <label class="season-option"><input type="checkbox" name="gSeason" value="Verano"> Verano</label>
+          <label class="season-option"><input type="checkbox" name="gSeason" value="Otoño"> Otoño</label>
+          <label class="season-option"><input type="checkbox" name="gSeason" value="Invierno"> Invierno</label>
+          <label class="season-option"><input type="checkbox" id="gAllYear" value="Todo el año"> Todo el año</label>
+        </div>
+        <p class="sub">Puedes elegir hasta tres estaciones o «Todo el año».</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="gDesc">Descripción / detalles (opcional)</label>
+      <textarea id="gDesc" placeholder="Tejido, estampado, corte, con qué te gusta combinarla…"></textarea>
+    </div>
+    <div class="field">
+      <label>Foto de la prenda (opcional)</label>
+      <div class="upload">
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <label class="btn secondary small" for="gPhotoCamera">📷 Hacer foto</label>
+          <label class="btn secondary small" for="gPhotoGallery">🖼️ Elegir de galería</label>
+        </div>
+        <input id="gPhotoCamera" type="file" accept="image/*" capture="environment" class="hidden">
+        <input id="gPhotoGallery" type="file" accept="image/*" class="hidden">
+        <p class="sub">Gemini reconocerá la prenda y completará los datos automáticamente.</p>
+        <p id="recognitionStatus" class="sub"></p>
+        <div id="photoPreview" class="hidden" style="margin-top:10px">
+          <img id="previewImg" style="max-width:100%;max-height:190px;border-radius:10px" alt="Vista previa">
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="submit">Guardar prenda</button>
+      <button class="btn secondary hidden" type="button" id="cancelEdit">Cancelar edición</button>
+    </div>
+  </form>
+
+  <div class="formbox">
+    <h3>¿Prefieres escribirlo de golpe?</h3>
+    <p class="sub">Pega una lista y guarda cada prenda por separado.</p>
+    <div class="field">
+      <label for="bulkText">Tu lista de ropa</label>
+      <textarea id="bulkText" placeholder="Camisa blanca&#10;Pantalón negro&#10;Vestido azul&#10;Zapatos elegantes"></textarea>
+    </div>
+    <button class="btn secondary" id="bulkAdd">Añadir prendas de la lista</button>
+  </div>
+</section>
+
+<p class="bottomnote">Sin iniciar sesión, tus prendas se guardan en este dispositivo. Con Google, se guardan en tu cuenta y se sincronizan entre dispositivos.</p>
+<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
+  <button class="btn secondary small" id="exportData">Exportar armario</button>
+  <label class="btn secondary small" for="importFile">Importar copia</label>
+  <input id="importFile" type="file" accept="application/json" class="hidden">
+  <button class="btn secondary small danger" id="clearData">Borrar este armario</button>
+</div>
+</main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const STORE_BASE='miArmarioLooks_v1';
+const GENDER_STORE='miArmarioGenero';
+const SUPABASE_URL='https://octcdfxdfczzvfhnktfd.supabase.co';
+const SUPABASE_KEY='sb_publishable_ndBoaDQGDRSc3cQDV3eFGg_2eBrHV1D';
+const APK_DOWNLOAD_URL='TU_URL_AQUI/mi-armario-ia.apk';
+
+let supabaseAuth=null;
+let currentAuthSession=null;
+let cloudReadyUserId=null;
+let cloudSaveTimer=null;
+let lastCloudContext='';
+
+let detectedClothesCol=null;
+let detectedLooksCol=null;
+let detectedGenderCol=null;
+
+const $=id=>document.getElementById(id);
+
+function toast(s){
+  $('toast').textContent=s;
+  $('toast').classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2800);
+}
+
+function esc(s=''){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function handleApkDownload(event){
+  if(!APK_DOWNLOAD_URL||APK_DOWNLOAD_URL.includes('TU_URL_AQUI')){
+    event.preventDefault();
+    toast('Configura primero el enlace directo de tu APK en APK_DOWNLOAD_URL.');
+    return;
+  }
+  toast('Iniciando descarga de la APK...');
+}
+
+function detectSchemaColumns(row){
+  if(!row||typeof row!=='object')return;
+  const keys=Object.keys(row);
+  console.log('Columnas detectadas en armarios_usuarios:',keys);
+
+  const clothesCandidates=['prendas de vestir','prendas_de_vestir','prendas','garments','armario','ropa','datos','data'];
+  detectedClothesCol=clothesCandidates.find(c=>keys.includes(c))
+    ||keys.find(k=>/prenda|ropa|armario|garment|datos|data/i.test(k)&&k!=='tipo_de_armario')
+    ||keys.find(k=>Array.isArray(row[k])||(row[k]&&typeof row[k]==='object'))
+    ||null;
+
+  const looksCandidates=['looks_made','looks','looks_creados','contador_looks'];
+  detectedLooksCol=looksCandidates.find(c=>keys.includes(c))
+    ||keys.find(k=>/look/i.test(k))
+    ||null;
+
+  const genderCandidates=['tipo_de_armario','genero','gender','tipo'];
+  detectedGenderCol=genderCandidates.find(c=>keys.includes(c))||null;
+}
+
+async function initGoogleAuth(){
+  const button=$('googleAuthButton');
+  const status=$('authStatus');
+  try{
+    if(!window.supabase?.createClient)throw new Error('No se ha podido cargar el servicio de autenticación.');
+    supabaseAuth=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+      auth:{
+        persistSession:true,
+        autoRefreshToken:true,
+        detectSessionInUrl:true,
+        storage:window.localStorage
+      }
+    });
+    const {data,error}=await supabaseAuth.auth.getSession();
+    if(error)throw error;
+    currentAuthSession=data.session||null;
+    updateGoogleAuthUI();
+
+    supabaseAuth.auth.onAuthStateChange((_event,session)=>{
+      currentAuthSession=session||null;
+      cloudReadyUserId=null;
+      lastCloudContext='';
+      updateGoogleAuthUI();
+      setTimeout(()=>handleCloudAccountChange(),0);
+    });
+
+    handleCloudAccountChange();
+  }catch(error){
+    console.error('Error inicializando autenticación:',error);
+    status.textContent='No se ha podido comprobar la sesión. Puedes seguir usando la aplicación.';
+    button.disabled=true;
+    button.textContent='Acceso con Google no disponible';
+  }
+}
+
+function updateGoogleAuthUI(){
+  const status=$('authStatus');
+  const signOut=$('signOutButton');
+  const button=$('googleAuthButton');
+  button.disabled=false;
+  button.textContent=currentAuthSession
+    ?'Cambiar cuenta de Google'
+    :'Iniciar sesión / Registrarse con Google';
+  if(currentAuthSession){
+    const email=currentAuthSession.user?.email||'cuenta conectada';
+    status.textContent='Sesión iniciada: '+email;
+    signOut.classList.remove('hidden');
+  }else{
+    status.textContent='Puedes utilizar la aplicación sin iniciar sesión.';
+    signOut.classList.add('hidden');
+  }
+}
+
+window.handleGoogleAuth=async function(){
+  if(!supabaseAuth){toast('El acceso con Google todavía no está disponible.');return;}
+  try{
+    const cleanUrl=window.location.origin+window.location.pathname;
+    const {error}=await supabaseAuth.auth.signInWithOAuth({
+      provider:'google',
+      options:{
+        redirectTo:cleanUrl,
+        queryParams:{prompt:'select_account'}
+      }
+    });
+    if(error)throw error;
+  }catch(error){
+    console.error('Error al iniciar sesión con Google:',error);
+    toast('No se ha podido iniciar sesión con Google: '+(error.message||'Error desconocido'));
+  }
+};
+
+window.signOutGoogle=async function(){
+  if(!supabaseAuth)return;
+  try{
+    clearTimeout(cloudSaveTimer);
+    cloudReadyUserId=null;
+    lastCloudContext='';
+    const {error}=await supabaseAuth.auth.signOut();
+    if(error)throw error;
+    currentAuthSession=null;
+    updateGoogleAuthUI();
+    if(activeGender)loadGenderData(activeGender);
+    toast('Has cerrado sesión');
+  }catch(error){
+    console.error('Error cerrando sesión:',error);
+    toast('No se ha podido cerrar sesión: '+(error.message||'Error desconocido'));
+  }
+};
+
+const GEMINI_FUNCTION=SUPABASE_URL+'/functions/v1/generar-look';
+const RECOGNIZE_FUNCTION=SUPABASE_URL+'/functions/v1/reconocer-prenda';
+
+const MEN_CATS=[
+ 'Chaquetas y americanas','Abrigos','Camisas','Camisetas y polos',
+ 'Jerséis y sudaderas','Pantalones','Vaqueros','Trajes','Calzado',
+ 'Accesorios','Ropa deportiva','Otros'
+];
+
+const WOMEN_CATS=[
+ 'Abrigos y chaquetas','Blazers y americanas','Blusas','Camisas',
+ 'Tops y camisetas','Jerséis y cárdigans','Vestidos','Faldas',
+ 'Pantalones','Vaqueros','Monos y petos','Calzado','Bolsos',
+ 'Accesorios','Ropa deportiva','Otros'
+];
+
+const ICONS={
+ 'Chaquetas y americanas':'🧥','Abrigos':'🧥','Camisas':'👔',
+ 'Camisetas y polos':'👕','Jerséis y sudaderas':'🧶','Pantalones':'👖',
+ 'Vaqueros':'👖','Trajes':'🤵','Calzado':'👞','Accesorios':'🧣',
+ 'Ropa deportiva':'👟','Otros':'🧺','Abrigos y chaquetas':'🧥',
+ 'Blazers y americanas':'🧥','Blusas':'👚','Tops y camisetas':'👚',
+ 'Jerséis y cárdigans':'🧶','Vestidos':'👗','Faldas':'👗',
+ 'Monos y petos':'👖','Bolsos':'👜'
+};
+
+let activeGender='';
+let STORE='';
+let CATS=[];
+let garments=[];
+let looksMade=0;
+let currentPhoto='';
+let lastLooks=[];
+
+function normalizeSeasons(value){
+  if(Array.isArray(value)){
+    if(value.includes('Todo el año')||value.length>=4)return ['Todo el año'];
+    return value.filter(s=>['Primavera','Verano','Otoño','Invierno'].includes(s)).slice(0,3);
+  }
+  if(!value||value==='Todo el año')return ['Todo el año'];
+  return [value];
+}
+
+function loadGenderData(gender){
+  activeGender=gender;
+  localStorage.setItem(GENDER_STORE,gender);
+  STORE=STORE_BASE+'_'+gender;
+  CATS=gender==='mujer'?WOMEN_CATS:MEN_CATS;
+
+  if(currentAuthSession?.user?.id){
+    garments=[];
+    looksMade=0;
+    cloudReadyUserId=null;
+  }else{
+    try{
+      let saved=localStorage.getItem(STORE);
+      let oldLooks=localStorage.getItem(STORE+'_looks');
+      if(gender==='hombre'&&!saved){
+        saved=localStorage.getItem(STORE_BASE)||'[]';
+        oldLooks=localStorage.getItem(STORE_BASE+'_looks')||'0';
+      }
+      garments=JSON.parse(saved||'[]');
+      looksMade=Number(oldLooks||0);
+      if(!Array.isArray(garments))garments=[];
+    }catch(e){garments=[];looksMade=0;}
+  }
+
+  garments=garments.map(g=>({...g,season:normalizeSeasons(g.season)}));
+  currentPhoto='';
+  lastLooks=[];
+  $('looksResults').innerHTML='';
+  $('garmentForm').reset();
+  $('editId').value='';
+  $('photoPreview').classList.add('hidden');
+  $('recognitionStatus').textContent='';
+  $('cancelEdit').classList.add('hidden');
+  $('formTitle').textContent='Añadir una prenda';
+  setSelectedSeasons([]);
+  setSelectedLookSeasons([]);
+
+  updateCategoryOptions();
+  $('welcomeText').textContent=gender==='hombre'
+    ?'Estás en tu armario masculino. Guarda tus prendas y crea tus looks.'
+    :'Estás en tu armario femenino. Guarda tus prendas y crea tus looks.';
+
+  $('genderChooser').classList.add('hidden');
+  $('mainApp').classList.remove('hidden');
+
+  updateStats();
+  renderWardrobe();
+  setTab('looks');
+  if(currentAuthSession?.user?.id)loadCloudWardrobe(gender,currentAuthSession.user.id);
+}
+
+async function handleCloudAccountChange(){
+  const userId=currentAuthSession?.user?.id||null;
+  const targetGender=activeGender||localStorage.getItem(GENDER_STORE)||'';
+  const context=(userId||'guest')+'|'+(targetGender||'');
+  if(context===lastCloudContext)return;
+  lastCloudContext=context;
+  cloudReadyUserId=null;
+  if(targetGender){
+    loadGenderData(targetGender);
+  }
+}
+
+async function loadCloudWardrobe(gender,userId){
+  if(!supabaseAuth||!userId||!currentAuthSession||currentAuthSession.user.id!==userId)return;
+  cloudReadyUserId=null;
+  try{
+    const {data,error}=await supabaseAuth
+      .from('armarios_usuarios')
+      .select('*')
+      .eq('user_id',userId);
+
+    if(error)throw error;
+    if(currentAuthSession?.user?.id!==userId||activeGender!==gender)return;
+
+    const rows=Array.isArray(data)?data:[];
+    if(rows.length>0)detectSchemaColumns(rows[0]);
+
+    let row=null;
+    if(detectedGenderCol){
+      row=rows.find(r=>r[detectedGenderCol]===gender)||rows[0]||null;
+    }else{
+      row=rows[0]||null;
+    }
+
+    if(row){
+      const rawClothes=detectedClothesCol?row[detectedClothesCol]:null;
+      if(rawClothes&&!Array.isArray(rawClothes)&&typeof rawClothes==='object'){
+        garments=Array.isArray(rawClothes[gender])?rawClothes[gender]:[];
+      }else{
+        garments=Array.isArray(rawClothes)?rawClothes:[];
+      }
+      looksMade=detectedLooksCol?Number(row[detectedLooksCol]||0):0;
+    }else{
+      garments=[];
+      looksMade=0;
+    }
+
+    garments=garments.map(g=>({...g,season:normalizeSeasons(g.season)}));
+    cloudReadyUserId=userId;
+    updateStats();
+    renderWardrobe();
+  }catch(error){
+    console.error('Error cargando el armario de la nube:',error);
+    toast('No se ha podido cargar el armario online: '+(error.message||'Error desconocido'));
+  }
+}
+
+async function saveCloudWardrobe(userId,gender,clothes,count){
+  if(!supabaseAuth||!userId)return;
+
+  const {data,error:findError}=await supabaseAuth
+    .from('armarios_usuarios')
+    .select('*')
+    .eq('user_id',userId);
+
+  if(findError)throw findError;
+
+  const rows=Array.isArray(data)?data:[];
+  if(rows.length>0)detectSchemaColumns(rows[0]);
+
+  let existing=null;
+  if(detectedGenderCol){
+    existing=rows.find(r=>r[detectedGenderCol]===gender)||null;
+  }else{
+    existing=rows[0]||null;
+  }
+
+  const possibleClothesCols=detectedClothesCol
+    ?[detectedClothesCol]
+    :['prendas_de_vestir','prendas','garments','armario','ropa','datos','prendas de vestir'];
+
+  let lastError=null;
+  for(const colName of possibleClothesCols){
+    let clothesToSave=clothes;
+    if(!detectedGenderCol){
+      const prevVal=existing?existing[colName]:null;
+      const prevObj=(prevVal&&!Array.isArray(prevVal)&&typeof prevVal==='object')?prevVal:{};
+      clothesToSave={...prevObj,[gender]:clothes};
+    }
+
+    const payload={
+      user_id:userId,
+      [colName]:clothesToSave
+    };
+    if(detectedGenderCol)payload[detectedGenderCol]=gender;
+    if(detectedLooksCol)payload[detectedLooksCol]=count;
+
+    let result;
+    if(existing){
+      let query=supabaseAuth.from('armarios_usuarios').update(payload).eq('user_id',userId);
+      if(detectedGenderCol)query=query.eq(detectedGenderCol,gender);
+      result=await query;
+    }else{
+      result=await supabaseAuth.from('armarios_usuarios').insert(payload);
+    }
+
+    if(!result.error){
+      detectedClothesCol=colName;
+      return;
+    }
+    lastError=result.error;
+    if(result.error.code!=='PGRST204'&&result.error.code!=='42703'){
+      throw result.error;
+    }
+  }
+
+  if(lastError)throw lastError;
+}
+
+function chooseGender(gender){
+  if(gender!=='hombre'&&gender!=='mujer')return;
+  localStorage.setItem(GENDER_STORE,gender);
+  lastCloudContext='';
+  loadGenderData(gender);
+}
+
+function cancelGenderSwitch(){
+  $('genderChooser').classList.add('hidden');
+  $('mainApp').classList.remove('hidden');
+}
+
+function showGenderChooser(){
+  $('chooserText').textContent='¿A qué armario quieres cambiar?';
+  $('cancelSwitch').classList.remove('hidden');
+  $('mainApp').classList.add('hidden');
+  $('genderChooser').classList.remove('hidden');
+}
+
+$('switchGender').onclick=showGenderChooser;
+
+function save(){
+  if(!STORE)return;
+  if(currentAuthSession?.user?.id){
+    const userId=currentAuthSession.user.id;
+    if(cloudReadyUserId!==userId){
+      toast('Espera un momento a que cargue tu armario de la nube antes de guardar.');
+      return;
+    }
+    clearTimeout(cloudSaveTimer);
+    const gender=activeGender;
+    const clothes=JSON.parse(JSON.stringify(garments));
+    const count=looksMade;
+    cloudSaveTimer=setTimeout(async()=>{
+      try{
+        if(currentAuthSession?.user?.id!==userId||activeGender!==gender)return;
+        await saveCloudWardrobe(userId,gender,clothes,count);
+        if(currentAuthSession?.user?.id===userId&&activeGender===gender)toast('Armario guardado en tu cuenta');
+      }catch(error){
+        console.error('Error guardando el armario online:',error);
+        toast('Error al guardar en la nube: '+(error.message||'Error desconocido'));
+      }
+    },400);
+    return;
+  }
+  try{
+    localStorage.setItem(STORE,JSON.stringify(garments));
+    localStorage.setItem(STORE+'_looks',looksMade);
+  }catch(e){
+    toast('No hay espacio suficiente. Prueba con fotos más pequeñas o exporta el armario.');
+  }
+}
+
+function updateCategoryOptions(){
+  const catSelect=$('gCat');
+  const filter=$('filterCat');
+  const oldCat=catSelect.value;
+  const oldFilter=filter.value;
+  catSelect.innerHTML='<option value="">Seleccionar…</option>'+CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  filter.innerHTML='<option value="">Todas las categorías</option>'+CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if(CATS.includes(oldCat))catSelect.value=oldCat;
+  if(CATS.includes(oldFilter))filter.value=oldFilter;
+}
+
+function imageHtml(g){
+  return g.photo
+    ?`<div class="garment-photo"><img src="${g.photo}" alt="${esc(g.name)}"></div>`
+    :`<div class="garment-photo"><div class="placeholder">${ICONS[g.cat]||'👚'}</div></div>`;
+}
+
+function setTab(name){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));
+  if(name==='wardrobe')renderWardrobe();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$('goAdd').onclick=()=>setTab('add');
+
+function getSelectedLookSeasons(){
+  return [...document.querySelectorAll('input[name="lookSeason"]:checked')].map(x=>x.value);
+}
+
+function setSelectedLookSeasons(seasons){
+  document.querySelectorAll('input[name="lookSeason"]').forEach(cb=>{
+    cb.checked=seasons.includes(cb.value);
+  });
+  updateAnchorOptions();
+}
+
+document.querySelectorAll('input[name="lookSeason"]').forEach(cb=>{
+  cb.addEventListener('change',()=>{
+    const selected=getSelectedLookSeasons();
+    if(selected.length>2){
+      cb.checked=false;
+      toast('Puedes seleccionar un máximo de dos temporadas.');
+    }
+    updateAnchorOptions();
+  });
+});
+
+function getSeasonalGarments(){
+  const selected=getSelectedLookSeasons();
+  if(!selected.length)return garments;
+  return garments.filter(g=>{
+    const seasons=normalizeSeasons(g.season);
+    return seasons.includes('Todo el año')||selected.some(season=>seasons.includes(season));
+  });
+}
+
+function updateAnchorOptions(){
+  const a=$('anchor');
+  if(!a)return;
+  const old=a.value;
+  const available=getSeasonalGarments();
+  a.innerHTML='<option value="">Sorpréndeme: cualquier prenda</option>'+
+    available.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${esc(g.cat)}</option>`).join('');
+  if(available.some(g=>String(g.id)===String(old)))a.value=old;
+}
+
+function updateStats(){
+  $('totalCount').textContent=garments.length;
+  $('lookCount').textContent=looksMade;
+  updateAnchorOptions();
+}
+
+function renderWardrobe(){
+  const cat=$('filterCat').value;
+  const style=$('filterStyle').value;
+  const q=$('search').value.toLowerCase();
+
+  const list=garments.filter(g=>
+    (!cat||g.cat===cat)&&
+    (!style||g.style===style||g.style==='Versátil')&&
+    (!q||(g.name+' '+g.color+' '+g.desc+' '+g.cat).toLowerCase().includes(q))
+  );
+
+  $('wardrobeGrid').innerHTML=list.length?list.map(g=>{
+    const seasons=normalizeSeasons(g.season);
+    return `<article class="card">
+      ${imageHtml(g)}
+      <div class="cardbody">
+        <h3>${esc(g.name)}</h3>
+        <div class="meta">${esc(g.cat)}${g.color?' · '+esc(g.color):''}</div>
+        <div class="chips">
+          <span class="chip">${esc(g.style||'Versátil')}</span>
+          <span class="chip">${esc(seasons.join(', '))}</span>
+        </div>
+        ${g.desc?`<p class="meta">${esc(g.desc)}</p>`:''}
+        <div class="cardactions">
+          <button class="btn secondary small" onclick="editGarment('${g.id}')">Editar</button>
+          <button class="btn secondary small danger" onclick="deleteGarment('${g.id}')">Borrar</button>
+        </div>
+      </div>
+    </article>`;
+  }).join(''):`<div class="empty" style="grid-column:1/-1">
+    <div class="emoji">🧺</div>
+    <h3>${garments.length?'No hay resultados':'Tu armario empieza aquí'}</h3>
+    <p>${garments.length?'Prueba con otros filtros.':'Añade fotos o describe tus prendas para empezar a crear looks.'}</p>
+    <button class="btn" onclick="setTab('add')">Añadir primera prenda</button>
+  </div>`;
+}
+
+$('filterCat').onchange=renderWardrobe;
+$('filterStyle').onchange=renderWardrobe;
+$('search').oninput=renderWardrobe;
+
+function getSelectedSeasons(){
+  if($('gAllYear').checked)return ['Todo el año'];
+  return [...document.querySelectorAll('input[name="gSeason"]:checked')].map(x=>x.value);
+}
+
+function setSelectedSeasons(seasons){
+  const normalized=normalizeSeasons(seasons);
+  document.querySelectorAll('input[name="gSeason"]').forEach(cb=>{
+    cb.checked=normalized.includes(cb.value);
+  });
+  $('gAllYear').checked=normalized.includes('Todo el año');
+}
+
+document.querySelectorAll('input[name="gSeason"]').forEach(cb=>{
+  cb.addEventListener('change',()=>{
+    const selected=[...document.querySelectorAll('input[name="gSeason"]:checked')];
+    if(selected.length>3){
+      cb.checked=false;
+      toast('Puedes seleccionar un máximo de tres estaciones.');
+    }
+    $('gAllYear').checked=false;
+  });
+});
+
+$('gAllYear').addEventListener('change',()=>{
+  if($('gAllYear').checked){
+    document.querySelectorAll('input[name="gSeason"]').forEach(cb=>cb.checked=false);
+  }
+});
+
+async function handlePhotoFile(file){
+  if(!file)return;
+  if(!file.type.startsWith('image/')){toast('Selecciona un archivo de imagen.');return;}
+  if(file.size>7*1024*1024){toast('La foto pesa más de 7 MB. Elige una más pequeña.');return;}
+  $('recognitionStatus').textContent='Preparando la fotografía...';
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const im=new Image();
+    im.onload=async()=>{
+      try{
+        const max=900;
+        const scale=Math.min(1,max/im.width,max/im.height);
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.round(im.width*scale);
+        canvas.height=Math.round(im.height*scale);
+        canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
+        currentPhoto=canvas.toDataURL('image/jpeg',.78);
+        $('previewImg').src=currentPhoto;
+        $('photoPreview').classList.remove('hidden');
+        await recognizeGarment(currentPhoto);
+      }catch(error){
+        $('recognitionStatus').textContent='';
+        toast('No se ha podido preparar la fotografía.');
+      }
+    };
+    im.onerror=()=>{
+      $('recognitionStatus').textContent='';
+      toast('No se ha podido abrir la fotografía.');
+    };
+    im.src=reader.result;
+  };
+  reader.onerror=()=>{
+    $('recognitionStatus').textContent='';
+    toast('No se ha podido leer el archivo.');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function recognizeGarment(image){
+  $('recognitionStatus').textContent='✨ Gemini está reconociendo la prenda...';
+  try{
+    const response=await fetch(RECOGNIZE_FUNCTION,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+      body:JSON.stringify({image,gender:activeGender})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||data.message||'Error al reconocer la prenda.');
+    let result=data.result||data;
+    if(typeof result==='string'){
+      result=result.replace(/```json|```/g,'').trim();
+      result=JSON.parse(result);
+    }
+    if(!result||typeof result!=='object')throw new Error('Gemini no ha devuelto datos válidos.');
+
+    const name=result.name||result.nombre||'';
+    const category=result.category||result.cat||result.categoria||'';
+    const color=result.color||result.colour||'';
+    const style=result.style||result.estilo||'Versátil';
+    const description=result.description||result.desc||result.descripcion||'';
+    const material=result.material||'';
+
+    if(name)$('gName').value=name;
+    const aliases={
+      'chaquetas':'Chaquetas y americanas','chaqueta':'Chaquetas y americanas',
+      'americana':'Chaquetas y americanas','blazer':'Blazers y americanas',
+      'falda':'Faldas','vestido':'Vestidos','bolso':'Bolsos','blusa':'Blusas',
+      'top':'Tops y camisetas','zapatillas':'Calzado','zapatos':'Calzado'
+    };
+    let matchedCategory=CATS.find(c=>c.toLowerCase()===String(category).toLowerCase());
+    if(!matchedCategory)matchedCategory=aliases[String(category).toLowerCase()];
+    if(matchedCategory&&CATS.includes(matchedCategory))$('gCat').value=matchedCategory;
+    if(color)$('gColor').value=color;
+    const allowedStyles=['Versátil','Elegante','Casual','Sport','Formal','Urbano','Smart casual'];
+    const matchedStyle=allowedStyles.find(s=>s.toLowerCase()===String(style).toLowerCase());
+    if(matchedStyle)$('gStyle').value=matchedStyle;
+
+    let seasons=result.seasons||result.season||result.temporadas||[];
+    if(typeof seasons==='string')seasons=seasons.split(/[,;\/]+/).map(s=>s.trim());
+    const seasonMap={
+      primavera:'Primavera',verano:'Verano',otoño:'Otoño',otono:'Otoño',
+      invierno:'Invierno','todo el año':'Todo el año','todo el ano':'Todo el año'
+    };
+    const mappedSeasons=seasons.map(s=>seasonMap[String(s).toLowerCase().trim()]).filter(Boolean);
+    if(mappedSeasons.length)setSelectedSeasons(mappedSeasons);
+
+    let finalDescription=description;
+    if(material&&!finalDescription.toLowerCase().includes(material.toLowerCase())){
+      finalDescription=finalDescription?finalDescription+' Material: '+material+'.':'Material: '+material+'.';
+    }
+    if(finalDescription)$('gDesc').value=finalDescription;
+
+    $('recognitionStatus').textContent='✓ Prenda reconocida. Revisa los datos antes de guardar.';
+    toast('Gemini ha reconocido la prenda. Revisa los datos.');
+  }catch(error){
+    $('recognitionStatus').textContent='No se ha podido reconocer automáticamente. Puedes rellenar los datos manualmente.';
+    toast(error.message||'Error al conectar con Gemini.');
+  }
+}
+
+$('gPhotoCamera').onchange=()=>{handlePhotoFile($('gPhotoCamera').files[0]);$('gPhotoCamera').value='';};
+$('gPhotoGallery').onchange=()=>{handlePhotoFile($('gPhotoGallery').files[0]);$('gPhotoGallery').value='';};
+
+$('garmentForm').onsubmit=e=>{
+  e.preventDefault();
+  const id=$('editId').value||String(Date.now())+Math.random().toString(16).slice(2,6);
+  const old=garments.find(g=>g.id===id);
+  const seasons=getSelectedSeasons();
+  const g={
+    id,
+    name:$('gName').value.trim(),
+    cat:$('gCat').value,
+    color:$('gColor').value.trim(),
+    style:$('gStyle').value,
+    season:seasons.length?seasons:['Todo el año'],
+    desc:$('gDesc').value.trim(),
+    photo:currentPhoto||(old?old.photo:'')
+  };
+  if(old)garments=garments.map(x=>x.id===id?g:x);
+  else garments.unshift(g);
+  save();
+  updateStats();
+  renderWardrobe();
+  resetForm();
+  toast(old?'Prenda actualizada':'Prenda guardada en tu armario');
+  setTab('wardrobe');
+};
+
+function resetForm(){
+  $('garmentForm').reset();
+  $('editId').value='';
+  currentPhoto='';
+  $('photoPreview').classList.add('hidden');
+  $('cancelEdit').classList.add('hidden');
+  $('formTitle').textContent='Añadir una prenda';
+  $('recognitionStatus').textContent='';
+  setSelectedSeasons([]);
+}
+
+window.editGarment=id=>{
+  const g=garments.find(x=>x.id===id);
+  if(!g)return;
+  setTab('add');
+  $('formTitle').textContent='Editar prenda';
+  $('editId').value=g.id;
+  $('gName').value=g.name;
+  $('gCat').value=g.cat;
+  $('gColor').value=g.color||'';
+  $('gStyle').value=g.style||'Versátil';
+  setSelectedSeasons(g.season||['Todo el año']);
+  $('gDesc').value=g.desc||'';
+  currentPhoto=g.photo||'';
+  if(currentPhoto){
+    $('previewImg').src=currentPhoto;
+    $('photoPreview').classList.remove('hidden');
+  }
+  $('cancelEdit').classList.remove('hidden');
+};
+
+$('cancelEdit').onclick=resetForm;
+
+window.deleteGarment=id=>{
+  const g=garments.find(x=>x.id===id);
+  if(g&&confirm('¿Borrar "'+g.name+'" del armario?')){
+    garments=garments.filter(x=>x.id!==id);
+    save();
+    updateStats();
+    renderWardrobe();
+    toast('Prenda borrada');
+  }
+};
+
+function renderLookCard(items,style,occasion,index,note=''){
+  const tips=[];
+  const colors=items.map(g=>g.color).filter(Boolean);
+  if(colors.length>=2)tips.push('Prueba a mantener el resto de colores neutros para que las prendas principales destaquen.');
+  if(!items.some(g=>g.cat==='Calzado'))tips.push('Añade un calzado de tu armario que encaje con la ocasión.');
+  if(!items.some(g=>['Chaquetas y americanas','Abrigos','Jerséis y sudaderas','Abrigos y chaquetas','Blazers y americanas','Jerséis y cárdigans'].includes(g.cat)))tips.push('Si refresca, completa el conjunto con una chaqueta o una capa exterior.');
+  return `<article class="lookcard">
+    <div class="lookhead">
+      <div><h3>Look ${index+1}</h3><div class="meta">${esc(style)} · ${esc(occasion)}</div></div>
+      <button class="btn secondary small" onclick="saveLookNote(${index})">Guardar idea</button>
+    </div>
+    <div class="lookitems">
+      ${items.map(g=>`<div class="lookitem">${imageHtml(g)}<div class="cardbody"><h4>${esc(g.name)}</h4><div class="meta">${esc(g.cat)}${g.color?' · '+esc(g.color):''}</div></div></div>`).join('')}
+    </div>
+    <div class="looknote">${esc(note)} ${tips.join(' ')||'Combinación creada con prendas que ya tienes guardadas.'}</div>
+  </article>`;
+}
+
+$('generate').onclick=async()=>{
+  const selectedSeasons=getSelectedLookSeasons();
+  if(selectedSeasons.length===0){toast('Selecciona al menos una temporada para crear el look.');return;}
+  if(selectedSeasons.length>2){toast('Solo puedes seleccionar una o dos temporadas.');return;}
+  if(!garments.length){
+    $('looksResults').innerHTML='<div class="empty"><div class="emoji">🧺</div><h3>Aún no has añadido ropa</h3><p>Guarda al menos dos prendas para que pueda proponerte combinaciones.</p><button class="btn" onclick="setTab(&quot;add&quot;)">Añadir prendas</button></div>';
+    return;
+  }
+  const seasonalGarments=garments.filter(g=>{
+    const seasons=normalizeSeasons(g.season);
+    return seasons.includes('Todo el año')||selectedSeasons.some(season=>seasons.includes(season));
+  });
+  if(!seasonalGarments.length){
+    $('looksResults').innerHTML='<div class="empty"><div class="emoji">🍂</div><h3>No hay prendas para estas temporadas</h3><p>No tienes prendas guardadas para las temporadas seleccionadas. Añade prendas o elige otra temporada.</p></div>';
+    return;
+  }
+
+  const style=$('style').value;
+  const occasion=$('occasion').value;
+  const selectedAnchor=$('anchor').value;
+  const anchorGarment=seasonalGarments.find(g=>String(g.id)===String(selectedAnchor));
+  const anchor=anchorGarment?anchorGarment.name:'A tu elección';
+  const n=Number($('numLooks').value);
+  const genderName=activeGender==='mujer'?'femenina':'masculina';
+
+  $('generate').disabled=true;
+  $('generate').textContent='Creando looks...';
+  $('looksResults').innerHTML='<div class="empty"><h3>✨ Gemini está creando tus looks...</h3><p>Un momento, estoy analizando tu armario y las temporadas elegidas.</p></div>';
+
+  const wardrobe=seasonalGarments.map(g=>({
+    id:g.id,name:g.name,category:g.cat,color:g.color,style:g.style,season:normalizeSeasons(g.season),description:g.desc
+  }));
+
+  const prompt=`Actúa como un estilista profesional especializado en moda ${genderName}.
+Crea ${n} looks utilizando EXCLUSIVAMENTE las prendas incluidas en el armario que aparece al final.
+El armario es de ${activeGender==='mujer'?'una mujer':'un hombre'}.
+Estilo: ${style}.
+Ocasión: ${occasion}.
+Temporadas seleccionadas: ${selectedSeasons.join(' y ')}.
+Prenda preferida: ${anchor}.
+ARMARIO DISPONIBLE:
+${JSON.stringify(wardrobe)}
+Devuelve exclusivamente un JSON válido con esta estructura:
+{"looks":[{"title":"Nombre del look","garmentIds":["id1","id2"],"explanation":"Explicación del conjunto"}]}`;
+
+  try{
+    const response=await fetch(GEMINI_FUNCTION,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+      body:JSON.stringify({prompt})
+    });
+    if(!response.ok)throw new Error('Error de conexión: '+response.status);
+    const data=await response.json();
+    let result=data.result;
+    if(typeof result!=='string')throw new Error('La respuesta de Gemini no tiene el formato esperado.');
+    result=result.replace(/```json|```/g,'').trim();
+    const aiData=JSON.parse(result);
+    if(!Array.isArray(aiData.looks))throw new Error('Gemini no ha devuelto una lista de looks.');
+
+    lastLooks=aiData.looks.map(look=>({
+      items:(look.garmentIds||[]).map(id=>seasonalGarments.find(g=>String(g.id)===String(id))).filter(Boolean),
+      style,occasion,note:look.explanation||'',title:look.title||'Look'
+    })).filter(look=>look.items.length>0);
+
+    $('looksResults').innerHTML=lastLooks.length
+      ?lastLooks.map((l,i)=>renderLookCard(l.items,l.style,l.occasion,i,l.note)).join('')
+      :'<div class="empty"><h3>No se han encontrado combinaciones</h3><p>Prueba con otras prendas o temporadas.</p></div>';
+
+    if(lastLooks.length){
+      looksMade++;
+      save();
+      updateStats();
+      $('looksResults').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  }catch(error){
+    $('looksResults').innerHTML='<div class="empty"><h3>No se han podido generar los looks</h3><p>'+esc(error.message)+'</p><p>Comprueba la conexión e inténtalo de nuevo.</p></div>';
+  }finally{
+    $('generate').disabled=false;
+    $('generate').textContent='Crear mis looks';
+  }
+};
+
+window.saveLookNote=index=>{
+  const l=lastLooks[index];
+  if(!l)return;
+  const text='Look '+(index+1)+' — '+l.style+' / '+l.occasion+'\n'+
+    l.items.map(g=>'- '+g.name+' ('+g.cat+(g.color?', '+g.color:'')+')').join('\n');
+  const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='mi-look-'+(index+1)+'.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Idea de look descargada');
+};
+
+$('bulkAdd').onclick=()=>{
+  const lines=$('bulkText').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!lines.length){toast('Escribe al menos una prenda');return;}
+  lines.forEach((line,i)=>{
+    const low=line.toLowerCase();
+    let cat='Otros';
+    if(activeGender==='mujer'){
+      if(/abrigo|gabardina|parka/.test(low))cat='Abrigos y chaquetas';
+      else if(/blazer|americana/.test(low))cat='Blazers y americanas';
+      else if(/blusa/.test(low))cat='Blusas';
+      else if(/camisa/.test(low))cat='Camisas';
+      else if(/top|camiseta/.test(low))cat='Tops y camisetas';
+      else if(/jersey|jerséi|sudadera|rebeca|cárdigan|cardigan/.test(low))cat='Jerséis y cárdigans';
+      else if(/vestido/.test(low))cat='Vestidos';
+      else if(/falda/.test(low))cat='Faldas';
+      else if(/mono|peto/.test(low))cat='Monos y petos';
+      else if(/pantalón|pantalon/.test(low))cat='Pantalones';
+      else if(/vaquero|jean/.test(low))cat='Vaqueros';
+      else if(/bolso|bandolera/.test(low))cat='Bolsos';
+      else if(/zapato|zapatilla|bota|sandalia|tacón|tacon/.test(low))cat='Calzado';
+      else if(/deportiv/.test(low))cat='Ropa deportiva';
+    }else{
+      if(/americana|chaqueta|blazer/.test(low))cat='Chaquetas y americanas';
+      else if(/abrigo|gabardina|parka/.test(low))cat='Abrigos';
+      else if(/camisa/.test(low))cat='Camisas';
+      else if(/camiseta|polo/.test(low))cat='Camisetas y polos';
+      else if(/jersey|jerséi|sudadera|rebeca/.test(low))cat='Jerséis y sudaderas';
+      else if(/pantalón chino|pantalon chino|pantalón|pantalon/.test(low))cat='Pantalones';
+      else if(/vaquero|jean/.test(low))cat='Vaqueros';
+      else if(/traje/.test(low))cat='Trajes';
+      else if(/zapato|zapatilla|bota|mocasín|mocasin|deportiva/.test(low))cat='Calzado';
+      else if(/deportiv/.test(low))cat='Ropa deportiva';
+    }
+    const colorMatch=low.match(/\b(gris|negro|negra|blanco|blanca|beige|azul marino|marino|azul|marrón|marron|verde|rojo|burdeos|camel|crema|rosa|lila|morado|naranja)\b/);
+    garments.unshift({
+      id:String(Date.now())+i+Math.random().toString(16).slice(2,5),
+      name:line,cat,color:colorMatch?colorMatch[0]:'',
+      style:/elegant|formal|traje|americana|vestido/.test(low)?'Elegante':'Versátil',
+      season:['Todo el año'],desc:'',photo:''
+    });
+  });
+  save();
+  updateStats();
+  renderWardrobe();
+  $('bulkText').value='';
+  toast(lines.length+' prendas añadidas');
+  setTab('wardrobe');
+};
+
+$('exportData').onclick=()=>{
+  const data={version:2,gender:activeGender,garments,looksMade};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='mi-armario-'+activeGender+'-copia.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Copia de seguridad exportada');
+};
+
+$('importFile').onchange=()=>{
+  const file=$('importFile').files[0];
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      const arr=Array.isArray(d)?d:d.garments;
+      if(!Array.isArray(arr))throw Error();
+      if(d.gender&&d.gender!==activeGender){
+        if(!confirm('Esta copia pertenece al armario de '+d.gender+'. ¿Quieres importar sus prendas aquí de todas formas?'))return;
+      }
+      if(confirm('¿Importar '+arr.length+' prendas? Se añadirán a tu armario actual.')){
+        const ids=new Set(garments.map(g=>g.id));
+        arr.forEach(g=>{
+          if(!ids.has(g.id)){
+            garments.push({...g,id:String(Date.now())+Math.random().toString(16).slice(2),season:normalizeSeasons(g.season)});
+          }
+        });
+        looksMade=Math.max(looksMade,Number(d.looksMade)||0);
+        save();
+        updateStats();
+        renderWardrobe();
+        toast('Armario importado');
+      }
+    }catch(e){
+      toast('El archivo no parece una copia válida de Mi Armario');
+    }
+    $('importFile').value='';
+  };
+  r.readAsText(file);
+};
+
+$('clearData').onclick=()=>{
+  if(confirm('¿Seguro que quieres borrar todas las prendas y fotos de este armario? El otro armario no se verá afectado.')){
+    garments=[];
+    looksMade=0;
+    lastLooks=[];
+    save();
+    updateStats();
+    renderWardrobe();
+    $('looksResults').innerHTML='';
+    toast('Este armario se ha borrado');
+  }
+};
+
+initGoogleAuth();
+
+const rememberedGender=localStorage.getItem(GENDER_STORE);
+if(rememberedGender==='hombre'||rememberedGender==='mujer'){
+  loadGenderData(rememberedGender);
+}else{
+  $('genderChooser').classList.remove('hidden');
+  $('mainApp').classList.add('hidden');
+  $('chooserText').textContent='¿Qué armario quieres utilizar?';
+  $('cancelSwitch').classList.add('hidden');
+}
+</script>
+</body>
+</html>
