@@ -90,6 +90,10 @@ button{cursor:pointer}
 .chooser-auth{margin:22px auto 0;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:9px}
 .chooser-auth .btn{width:100%}
 .chooser-auth .sub{margin:0;min-height:18px}
+.email-auth-box{width:100%;background:white;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;margin-top:4px}
+.email-auth-box input{width:100%;padding:10px 12px;border:1px solid #dcded5;border-radius:10px;margin-bottom:8px;background:white;color:var(--ink)}
+.email-auth-actions{display:flex;gap:8px}
+.email-auth-actions button{flex:1}
 @media(min-width:650px){
  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .garment-photo{height:190px}
@@ -128,9 +132,20 @@ button{cursor:pointer}
     </div>
     <div class="chooser-auth">
       <button id="googleAuthButton" class="btn" type="button" onclick="handleGoogleAuth()">Iniciar sesión / Registrarse con Google</button>
+      <button id="toggleEmailAuthBtn" class="btn secondary" type="button" onclick="toggleEmailAuthBox()">Registrarse / Entrar con correo y contraseña</button>
+
+      <div id="emailAuthBox" class="email-auth-box hidden">
+        <input id="authEmailInput" type="email" placeholder="Tu correo electrónico">
+        <input id="authPasswordInput" type="password" placeholder="Contraseña (mínimo 6 caracteres)">
+        <div class="email-auth-actions">
+          <button class="btn small" type="button" onclick="handleEmailSignIn()">Entrar</button>
+          <button class="btn secondary small" type="button" onclick="handleEmailSignUp()">Crear cuenta</button>
+        </div>
+      </div>
+
       <p id="authStatus" class="sub" aria-live="polite">Puedes utilizar la aplicación sin iniciar sesión.</p>
       <button id="signOutButton" class="btn secondary small hidden" type="button" onclick="signOutGoogle()">Cerrar sesión</button>
-      <a id="downloadApkButton" class="btn gold" href="TU_URL_AQUI/mi-armario-ia.apk" download="mi-armario-ia.apk" onclick="handleApkDownload(event)">📲 Descargar APK</a>
+      <a id="downloadApkButton" class="btn gold" href="https://github.com/jevira7-code/mi-armario-ia/releases/download/v1.0/mi-armario-ia.apk" download="mi-armario-ia.apk" onclick="handleApkDownload(event)">📲 Descargar APK</a>
       <p class="sub">Versión Android lista para instalar en tu móvil.</p>
     </div>
     <button id="cancelSwitch" class="btn secondary chooser-back hidden" onclick="cancelGenderSwitch()">Volver al armario</button>
@@ -310,7 +325,7 @@ button{cursor:pointer}
   </div>
 </section>
 
-<p class="bottomnote">Sin iniciar sesión, tus prendas se guardan en este dispositivo. Con Google, se guardan en tu cuenta y se sincronizan entre dispositivos.</p>
+<p class="bottomnote">Sin iniciar sesión, tus prendas se guardan en este dispositivo. Con cuenta, se guardan en la nube y se sincronizan entre dispositivos.</p>
 <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
   <button class="btn secondary small" id="exportData">Exportar armario</button>
   <label class="btn secondary small" for="importFile">Importar copia</label>
@@ -328,7 +343,7 @@ const STORE_BASE='miArmarioLooks_v1';
 const GENDER_STORE='miArmarioGenero';
 const SUPABASE_URL='https://octcdfxdfczzvfhnktfd.supabase.co';
 const SUPABASE_KEY='sb_publishable_ndBoaDQGDRSc3cQDV3eFGg_2eBrHV1D';
-const APK_DOWNLOAD_URL='TU_URL_AQUI/mi-armario-ia.apk';
+const APK_DOWNLOAD_URL='https://github.com/jevira7-code/mi-armario-ia/releases/download/v1.0/mi-armario-ia.apk';
 
 let supabaseAuth=null;
 let currentAuthSession=null;
@@ -353,6 +368,56 @@ function esc(s=''){
   return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function toggleEmailAuthBox(){
+  $('emailAuthBox').classList.toggle('hidden');
+}
+
+async function handleEmailSignUp(){
+  if(!supabaseAuth){toast('El servicio de registro no está disponible.');return;}
+  const email=$('authEmailInput').value.trim();
+  const password=$('authPasswordInput').value;
+  if(!email||password.length<6){
+    toast('Introduce un correo válido y una contraseña de al menos 6 caracteres.');
+    return;
+  }
+  try{
+    const {data,error}=await supabaseAuth.auth.signUp({email,password});
+    if(error)throw error;
+    if(data.session){
+      currentAuthSession=data.session;
+      updateGoogleAuthUI();
+      $('emailAuthBox').classList.add('hidden');
+      toast('Cuenta creada y sesión iniciada');
+    }else{
+      toast('Cuenta creada. Revisa tu correo para confirmar o pulsa Entrar.');
+    }
+  }catch(error){
+    console.error('Error registrando cuenta:',error);
+    toast('No se pudo crear la cuenta: '+(error.message||'Error desconocido'));
+  }
+}
+
+async function handleEmailSignIn(){
+  if(!supabaseAuth){toast('El servicio de acceso no está disponible.');return;}
+  const email=$('authEmailInput').value.trim();
+  const password=$('authPasswordInput').value;
+  if(!email||!password){
+    toast('Introduce tu correo y contraseña.');
+    return;
+  }
+  try{
+    const {data,error}=await supabaseAuth.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    currentAuthSession=data.session||null;
+    updateGoogleAuthUI();
+    $('emailAuthBox').classList.add('hidden');
+    toast('Sesión iniciada correctamente');
+  }catch(error){
+    console.error('Error iniciando sesión:',error);
+    toast('No se pudo iniciar sesión: '+(error.message||'Revisa correo y contraseña'));
+  }
+}
+
 function handleApkDownload(event){
   if(!APK_DOWNLOAD_URL||APK_DOWNLOAD_URL.includes('TU_URL_AQUI')){
     event.preventDefault();
@@ -365,8 +430,6 @@ function handleApkDownload(event){
 function detectSchemaColumns(row){
   if(!row||typeof row!=='object')return;
   const keys=Object.keys(row);
-  console.log('Columnas detectadas en armarios_usuarios:',keys);
-
   const clothesCandidates=['prendas de vestir','prendas_de_vestir','prendas','garments','armario','ropa','datos','data'];
   detectedClothesCol=clothesCandidates.find(c=>keys.includes(c))
     ||keys.find(k=>/prenda|ropa|armario|garment|datos|data/i.test(k)&&k!=='tipo_de_armario')
