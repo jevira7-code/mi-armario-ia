@@ -500,12 +500,21 @@ async function initGoogleAuth(){
     currentAuthSession=data.session||null;
     updateGoogleAuthUI();
 
-    supabaseAuth.auth.onAuthStateChange((_event,session)=>{
+    supabaseAuth.auth.onAuthStateChange((event,session)=>{
+      const prevUserId=currentAuthSession?.user?.id||null;
+      const nextUserId=session?.user?.id||null;
       currentAuthSession=session||null;
-      cloudReadyUserId=null;
-      lastCloudContext='';
       updateGoogleAuthUI();
-      setTimeout(()=>handleCloudAccountChange(),0);
+
+      if(event==='TOKEN_REFRESHED'&&(prevUserId===nextUserId)&&activeGender){
+        return;
+      }
+
+      if(prevUserId!==nextUserId){
+        cloudReadyUserId=null;
+        lastCloudContext='';
+        setTimeout(()=>handleCloudAccountChange(),0);
+      }
     });
 
     handleCloudAccountChange();
@@ -620,7 +629,8 @@ function getLookSignature(items){
   return (items||[]).map(g=>g.id).sort().join('|');
 }
 
-function loadGenderData(gender){
+function loadGenderData(gender,keepCurrentTab=false){
+  const previousTab=document.querySelector('.tab.active')?.dataset.tab||'looks';
   activeGender=gender;
   localStorage.setItem(GENDER_STORE,gender);
   STORE=STORE_BASE+'_'+gender;
@@ -668,7 +678,7 @@ function loadGenderData(gender){
 
   updateStats();
   renderWardrobe();
-  setTab('looks');
+  setTab(keepCurrentTab?previousTab:'looks');
   if(currentAuthSession?.user?.id)loadCloudWardrobe(gender,currentAuthSession.user.id);
 }
 
@@ -680,7 +690,7 @@ async function handleCloudAccountChange(){
   lastCloudContext=context;
   cloudReadyUserId=null;
   if(targetGender){
-    loadGenderData(targetGender);
+    loadGenderData(targetGender,Boolean(activeGender));
   }
 }
 
@@ -1029,43 +1039,58 @@ async function handlePhotoSelected(inputEl){
 $('gPhotoCamera').addEventListener('change',e=>handlePhotoSelected(e.target));
 $('gPhotoGallery').addEventListener('change',e=>handlePhotoSelected(e.target));
 
+let isSavingGarment=false;
+
 $('garmentForm').addEventListener('submit',e=>{
   e.preventDefault();
-  const name=$('gName').value.trim();
-  const cat=$('gCat').value;
-  if(!name||!cat){toast('Completa el nombre y la categoría.');return;}
-  const season=getSelectedSeasons();
-  const item={
-    id:$('editId').value||('g_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)),
-    name,
-    cat,
-    color:$('gColor').value.trim(),
-    style:$('gStyle').value,
-    season:season.length?season:['Todo el año'],
-    desc:$('gDesc').value.trim(),
-    photo:currentPhoto||''
-  };
-  const idx=garments.findIndex(x=>x.id===item.id);
-  if(idx>=0){
-    if(!item.photo&&garments[idx].photo)item.photo=garments[idx].photo;
-    garments[idx]=item;
-    toast('Prenda actualizada');
-  }else{
-    garments.unshift(item);
-    toast('Prenda guardada');
+  e.stopPropagation();
+  if(isSavingGarment)return;
+  isSavingGarment=true;
+
+  try{
+    const name=$('gName').value.trim();
+    const cat=$('gCat').value;
+    if(!name||!cat){
+      toast('Completa el nombre y la categoría.');
+      return;
+    }
+    const season=getSelectedSeasons();
+    const item={
+      id:$('editId').value||('g_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)),
+      name,
+      cat,
+      color:$('gColor').value.trim(),
+      style:$('gStyle').value,
+      season:season.length?season:['Todo el año'],
+      desc:$('gDesc').value.trim(),
+      photo:currentPhoto||''
+    };
+    const idx=garments.findIndex(x=>x.id===item.id);
+    if(idx>=0){
+      if(!item.photo&&garments[idx].photo)item.photo=garments[idx].photo;
+      garments[idx]=item;
+      toast('Prenda actualizada');
+    }else{
+      garments.unshift(item);
+      toast('Prenda guardada');
+    }
+    persist();
+    updateStats();
+    renderWardrobe();
+    $('garmentForm').reset();
+    $('editId').value='';
+    currentPhoto='';
+    $('photoPreview').classList.add('hidden');
+    $('recognitionStatus').textContent='';
+    $('cancelEdit').classList.add('hidden');
+    $('formTitle').textContent='Añadir una prenda';
+    setSelectedSeasons([]);
+    $('genderChooser').classList.add('hidden');
+    $('mainApp').classList.remove('hidden');
+    setTab('wardrobe');
+  }finally{
+    setTimeout(()=>{isSavingGarment=false;},250);
   }
-  persist();
-  updateStats();
-  renderWardrobe();
-  $('garmentForm').reset();
-  $('editId').value='';
-  currentPhoto='';
-  $('photoPreview').classList.add('hidden');
-  $('recognitionStatus').textContent='';
-  $('cancelEdit').classList.add('hidden');
-  $('formTitle').textContent='Añadir una prenda';
-  setSelectedSeasons([]);
-  setTab('wardrobe');
 });
 
 window.editGarment=function(id){
