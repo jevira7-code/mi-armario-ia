@@ -389,6 +389,14 @@ function esc(s=''){
   return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function normSearch(s=''){
+  return String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .trim();
+}
+
 function toggleEmailAuthBox(){
   $('emailAuthBox').classList.toggle('hidden');
 }
@@ -1184,6 +1192,24 @@ function renderLooks(looks){
 
 function renderLookText(text,style,occasion,seasonLabel){
   lastLooks=[];
+  const normalizedText=normSearch(text);
+  const matchedItems=garments.filter(g=>{
+    const name=normSearch(g.name);
+    return name.length>=3&&normalizedText.includes(name);
+  });
+
+  const photosHtml=matchedItems.length?`
+    <div class="lookitems">
+      ${matchedItems.map(g=>`
+        <div class="lookitem">
+          <div class="garment-photo">${g.photo?`<img src="${g.photo}" alt="${esc(g.name)}">`:`<span class="placeholder">${ICONS[g.cat]||'👕'}</span>`}</div>
+          <div class="cardbody">
+            <h4>${esc(g.name)}</h4>
+            <div class="meta">${esc(g.cat)}${g.color?' · '+esc(g.color):''}</div>
+          </div>
+        </div>`).join('')}
+    </div>`:'';
+
   $('looksResults').innerHTML=`
     <div class="lookcard">
       <div class="lookhead">
@@ -1192,6 +1218,7 @@ function renderLookText(text,style,occasion,seasonLabel){
           <div class="meta">${esc(occasion)} · ${esc(seasonLabel)}</div>
         </div>
       </div>
+      ${photosHtml}
       <div class="looknote" style="padding-top:14px;white-space:pre-line;color:var(--ink)">${esc(text)}</div>
     </div>`;
 }
@@ -1222,6 +1249,7 @@ $('generate').addEventListener('click',async()=>{
     `Ocasión: ${occasion}.`,
     `Temporada del look: ${seasonLabel}.`,
     anchorItem?`Prenda protagonista obligatoria: ${anchorItem.name} (${anchorItem.cat}).`:`Prenda protagonista: libre.`,
+    `Cuando menciones las prendas en cada look, escribe su nombre exacto tal como aparece en esta lista.`,
     `Prendas disponibles en el armario:\n${listText}`
   ].join('\n');
 
