@@ -983,9 +983,14 @@ async function handlePhotoSelected(inputEl){
     $('recognitionStatus').textContent='Analizando prenda con Gemini...';
 
     const base64=compressed.split(',')[1];
+    const token=currentAuthSession?.access_token||SUPABASE_KEY;
     const resp=await fetch(RECOGNIZE_FUNCTION,{
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+      headers:{
+        'Content-Type':'application/json',
+        'apikey':SUPABASE_KEY,
+        'Authorization':'Bearer '+token
+      },
       body:JSON.stringify({imageBase64:base64,mimeType:'image/jpeg',gender:activeGender,categories:CATS})
     });
     if(resp.ok){
@@ -1177,6 +1182,20 @@ function renderLooks(looks){
   }).join('');
 }
 
+function renderLookText(text,style,occasion,seasonLabel){
+  lastLooks=[];
+  $('looksResults').innerHTML=`
+    <div class="lookcard">
+      <div class="lookhead">
+        <div>
+          <h3>Propuesta · ${esc(style)}</h3>
+          <div class="meta">${esc(occasion)} · ${esc(seasonLabel)}</div>
+        </div>
+      </div>
+      <div class="looknote" style="padding-top:14px;white-space:pre-line;color:var(--ink)">${esc(text)}</div>
+    </div>`;
+}
+
 $('generate').addEventListener('click',async()=>{
   const style=$('style').value;
   const occasion=$('occasion').value;
@@ -1190,39 +1209,54 @@ $('generate').addEventListener('click',async()=>{
     return;
   }
 
+  const seasonLabel=selectedSeasons.length?selectedSeasons.join(' / '):'Todo el año';
+  const anchorItem=pool.find(g=>g.id===anchorId)||null;
+  const listText=pool.map(g=>
+    `- ${g.name} | Categoría: ${g.cat}${g.color?' | Color: '+g.color:''} | Estilo: ${g.style||'Versátil'} | Temporada: ${normalizeSeasons(g.season).join(', ')}${g.desc?' | Detalles: '+g.desc:''}`
+  ).join('\n');
+
+  const prompt=[
+    `Armario: ${activeGender||'no especificado'}.`,
+    `Crea ${count} ${count===1?'propuesta de look':'propuestas de looks'}.`,
+    `Estilo deseado: ${style}.`,
+    `Ocasión: ${occasion}.`,
+    `Temporada del look: ${seasonLabel}.`,
+    anchorItem?`Prenda protagonista obligatoria: ${anchorItem.name} (${anchorItem.cat}).`:`Prenda protagonista: libre.`,
+    `Prendas disponibles en el armario:\n${listText}`
+  ].join('\n');
+
   $('generate').disabled=true;
   $('generate').textContent='Creando looks...';
 
   try{
+    const token=currentAuthSession?.access_token||SUPABASE_KEY;
     const resp=await fetch(GEMINI_FUNCTION,{
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
-      body:JSON.stringify({
-        gender:activeGender,
-        style,
-        occasion,
-        seasons:selectedSeasons,
-        anchorId,
-        count,
-        garments:pool.map(({id,name,cat,color,style:gs,season,desc})=>({id,name,cat,color,style:gs,season,desc}))
-      })
+      headers:{
+        'Content-Type':'application/json',
+        'apikey':SUPABASE_KEY,
+        'Authorization':'Bearer '+token
+      },
+      body:JSON.stringify({prompt})
     });
-    if(resp.ok){
-      const data=await resp.json();
-      if(Array.isArray(data.looks)&&data.looks.length){
-        looksMade+=data.looks.length;
-        persist();
-        updateStats();
-        renderLooks(data.looks);
-        return;
-      }
+
+    const data=await resp.json().catch(()=>({}));
+    if(resp.ok&&typeof data.result==='string'&&data.result.trim()){
+      looksMade+=count;
+      persist();
+      updateStats();
+      renderLookText(data.result.trim(),style,occasion,seasonLabel);
+      return;
     }
+
+    toast('Gemini devolvió un aviso ('+resp.status+'): '+(data.error||'usando modo local'));
     const fallback=buildLocalLooks(pool,style,occasion,selectedSeasons,anchorId,count);
     looksMade+=fallback.length;
     persist();
     updateStats();
     renderLooks(fallback);
   }catch(_e){
+    toast('No se pudo conectar con Gemini, usando modo local.');
     const fallback=buildLocalLooks(pool,style,occasion,selectedSeasons,anchorId,count);
     looksMade+=fallback.length;
     persist();
