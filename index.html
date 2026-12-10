@@ -1141,28 +1141,51 @@ function getGarmentRole(g){
   if(/calzado|zapato|zapatilla|bota|botin|sandalia|mocasin|deportiv/.test(text))return 'footwear';
   if(/pantalon|vaquero|jean|falda|short|bermuda/.test(text))return 'bottom';
   if(/chaqueta|americana|blazer|abrigo|cazadora|parka|gabardina/.test(text))return 'outerwear';
-  if(/camisa|blusa|camiseta|top|jersey|sudadera|polo|cardigan/.test(text))return 'top';
+  if(/jersey|sudadera|cardigan/.test(text))return 'knit';
+  if(/camisa|blusa|camiseta|top|polo/.test(text))return 'base_top';
   if(/bolso|cinturon|gorra|bufanda|reloj|gafa|corbata|accesorio/.test(text))return 'accessory';
   return 'other';
 }
 
-function enforceCanonGarments(items){
+function isFormalGarment(g){
+  const text=normSearch(`${g.style||''} ${g.cat||''} ${g.name||''}`);
+  return /formal|elegante|traje|americana|blazer|mocasin|zapato/.test(text);
+}
+
+function isSportGarment(g){
+  const text=normSearch(`${g.style||''} ${g.cat||''} ${g.name||''}`);
+  return /sport|deportiv|sudadera|zapatilla|chandal|running/.test(text);
+}
+
+function enforceCanonGarments(items, pool=[], style=''){
   const result=[];
   let hasFullBody=false;
-  let hasTop=false;
+  let hasBaseTop=false;
+  let hasKnit=false;
   let hasBottom=false;
   let hasOuterwear=false;
   let hasFootwear=false;
 
+  const desiredStyle=normSearch(style);
+
   for(const g of items){
+    if(result.some(r=>r.id===g.id))continue;
     const role=getGarmentRole(g);
+
+    if(desiredStyle==='formal'&&isSportGarment(g))continue;
+    if(desiredStyle==='sport'&&isFormalGarment(g))continue;
+
     if(role==='fullbody'){
-      if(hasFullBody||hasTop||hasBottom)continue;
+      if(hasFullBody||hasBaseTop||hasKnit||hasBottom)continue;
       hasFullBody=true;
       result.push(g);
-    }else if(role==='top'){
-      if(hasFullBody||hasTop)continue;
-      hasTop=true;
+    }else if(role==='base_top'){
+      if(hasFullBody||hasBaseTop)continue;
+      hasBaseTop=true;
+      result.push(g);
+    }else if(role==='knit'){
+      if(hasFullBody||hasKnit)continue;
+      hasKnit=true;
       result.push(g);
     }else if(role==='bottom'){
       if(hasFullBody||hasBottom)continue;
@@ -1180,6 +1203,21 @@ function enforceCanonGarments(items){
       result.push(g);
     }
   }
+
+  // Si lleva jersey/sudadera y no tiene prenda base debajo, añadir una base disponible si existe
+  if(hasKnit&&!hasBaseTop&&!hasFullBody&&Array.isArray(pool)&&pool.length){
+    const baseCandidate=pool.find(g=>
+      getGarmentRole(g)==='base_top'&&
+      !result.some(r=>r.id===g.id)&&
+      !(desiredStyle==='formal'&&isSportGarment(g))&&
+      !(desiredStyle==='sport'&&isFormalGarment(g))
+    );
+    if(baseCandidate){
+      result.push(baseCandidate);
+      hasBaseTop=true;
+    }
+  }
+
   return result;
 }
 
@@ -1193,20 +1231,20 @@ function buildLocalLooks(pool,style,occasion,selectedSeasons,anchorId,count){
     for(const item of shuffled){
       if(!candidates.some(c=>c.id===item.id))candidates.push(item);
     }
-    const picked=enforceCanonGarments(candidates).slice(0,4);
+    const picked=enforceCanonGarments(candidates,pool,style).slice(0,4);
     const seasonLabel=selectedSeasons.length?selectedSeasons.join(' / '):'Todo el año';
     looks.push({
       title:`Propuesta ${i+1} · ${style}`,
       occasion,
       season:seasonLabel,
-      note:`Combinación ${style.toLowerCase()} pensada para ${occasion.toLowerCase()} (${seasonLabel.toLowerCase()}), equilibrando proporciones y categorías.`,
+      note:`Combinación ${style.toLowerCase()} pensada para ${occasion.toLowerCase()} (${seasonLabel.toLowerCase()}), evitando duplicados y manteniendo coherencia de prendas.`,
       items:picked.map(p=>p.id)
     });
   }
   return looks;
 }
 
-function renderLooks(looks){
+function renderLooks(looks,style=''){
   lastLooks=looks;
   if(!looks.length){
     $('looksResults').innerHTML=`<div class="empty"><div class="emoji">✨</div><p>No se pudieron generar looks con los filtros actuales.</p></div>`;
@@ -1214,7 +1252,7 @@ function renderLooks(looks){
   }
   const byId=Object.fromEntries(garments.map(g=>[g.id,g]));
   $('looksResults').innerHTML=looks.map(look=>{
-    const items=enforceCanonGarments((look.items||[]).map(id=>byId[id]).filter(Boolean));
+    const items=enforceCanonGarments((look.items||[]).map(id=>byId[id]).filter(Boolean),garments,style);
     return `
       <div class="lookcard">
         <div class="lookhead">
@@ -1238,7 +1276,7 @@ function renderLooks(looks){
   }).join('');
 }
 
-function matchGarmentsInBlock(blockText){
+function matchGarmentsInBlock(blockText,pool=[],style=''){
   const normalized=normSearch(blockText);
   const rawMatches=garments.filter(g=>{
     const name=normSearch(g.name);
@@ -1246,10 +1284,10 @@ function matchGarmentsInBlock(blockText){
     const words=name.split(/\s+/).filter(w=>w.length>=4);
     return words.length>=2&&words.every(w=>normalized.includes(w));
   });
-  return enforceCanonGarments(rawMatches);
+  return enforceCanonGarments(rawMatches,pool,style);
 }
 
-function renderLookText(text,style,occasion,seasonLabel,expectedCount){
+function renderLookText(text,style,occasion,seasonLabel,expectedCount,pool=[]){
   lastLooks=[];
   const rawBlocks=String(text||'')
     .split(/---LOOK---/i)
@@ -1263,7 +1301,7 @@ function renderLookText(text,style,occasion,seasonLabel,expectedCount){
     const garmentsPart=(parts[0]||'').trim();
     const descPart=(parts.slice(1).join('\n')||garmentsPart).trim();
 
-    const matchedItems=matchGarmentsInBlock(garmentsPart);
+    const matchedItems=matchGarmentsInBlock(garmentsPart,pool,style);
     const title=blocks.length>1||expectedCount>1
       ?`Look ${idx+1} · ${style}`
       :`Propuesta · ${style}`;
@@ -1315,21 +1353,21 @@ $('generate').addEventListener('click',async()=>{
 
   const prompt=[
     `Armario: ${activeGender||'no especificado'}.`,
-    `Crea ${count} ${count===1?'propuesta de look':'propuestas de looks'} siguiendo estrictamente los cánones clásicos de vestimenta.`,
+    `Crea ${count} ${count===1?'propuesta de look':'propuestas de looks'} siguiendo los cánones clásicos de vestimenta.`,
     `Estilo deseado: ${style}.`,
     `Ocasión: ${occasion}.`,
     `Temporada del look: ${seasonLabel}.`,
     anchorItem?`Prenda protagonista obligatoria: ${anchorItem.name} (${anchorItem.cat}).`:`Prenda protagonista: libre.`,
-    `NORMAS ESTRICTAS DE CÁNONES DE VESTIMENTA:`,
-    `- Prohibido poner dos camisas, dos camisetas, dos blusas o dos partes superiores principales en el mismo look.`,
-    `- Prohibido mezclar vestido/mono/traje con otra parte superior o inferior incompatible.`,
-    `- Combina una prenda base coherente (o conjunto de cuerpo entero), parte inferior o superior según corresponda, abrigo/chaqueta solo si encaja con el estilo y la temporada, y calzado acorde al nivel de formalidad.`,
-    `- Respeta la armonía de colores, tejidos y ocasión (por ejemplo, no pongas calzado deportivo con un conjunto formal ni prendas formales con una petición sport/diario informal).`,
-    `- Usa EXCLUSIVAMENTE prendas de la lista disponible y escribe su nombre exacto.`,
-    `FORMATO OBLIGATORIO DE RESPUESTA:`,
-    `Separa cada propuesta exactamente con "---LOOK---".`,
-    `Dentro de cada look, escribe primero solo las prendas seleccionadas de ese look (con su nombre exacto de la lista), luego "---DESCRIPCION---" y debajo el análisis de por qué funciona ese conjunto según los cánones de estilismo.`,
-    `Prendas disponibles en el armario:\n${listText}`
+    `REGLAS OBLIGATORIAS DE COMPOSICIÓN:`,
+    `1. Nunca incluyas dos camisas, dos camisetas, dos blusas o dos partes superiores principales en el mismo look.`,
+    `2. Si usas un jersey o sudadera, acompáñalo con una prenda base debajo (camiseta o camisa) cuando haya disponible en el armario, salvo que el estilo sea muy informal y no proceda.`,
+    `3. Nunca pongas dos pantalones, dos faldas ni dos calzados en el mismo look, ni mezcles vestido/mono/traje con otra prenda principal incompatible.`,
+    `4. Cuida la armonía de colores, tejidos y nivel de formalidad con el estilo (${style}) y la ocasión (${occasion}).`,
+    `5. Usa únicamente prendas de la lista disponible y escribe su nombre exacto.`,
+    `FORMATO DE RESPUESTA:`,
+    `Separa cada look con "---LOOK---".`,
+    `Escribe primero solo las prendas elegidas de ese look (con su nombre exacto), luego "---DESCRIPCION---" y debajo el motivo por el que combina el conjunto.`,
+    `Prendas disponibles:\n${listText}`
   ].join('\n');
 
   $('generate').disabled=true;
@@ -1352,7 +1390,7 @@ $('generate').addEventListener('click',async()=>{
       looksMade+=count;
       persist();
       updateStats();
-      renderLookText(data.result.trim(),style,occasion,seasonLabel,count);
+      renderLookText(data.result.trim(),style,occasion,seasonLabel,count,pool);
       return;
     }
 
@@ -1361,14 +1399,14 @@ $('generate').addEventListener('click',async()=>{
     looksMade+=fallback.length;
     persist();
     updateStats();
-    renderLooks(fallback);
+    renderLooks(fallback,style);
   }catch(_e){
     toast('No se pudo conectar con Gemini, usando modo local.');
     const fallback=buildLocalLooks(pool,style,occasion,selectedSeasons,anchorId,count);
     looksMade+=fallback.length;
     persist();
     updateStats();
-    renderLooks(fallback);
+    renderLooks(fallback,style);
   }finally{
     $('generate').disabled=false;
     $('generate').textContent='Crear mis looks';
